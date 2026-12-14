@@ -73,4 +73,18 @@ locals {
       "AutoDetect=off Name=gpu Type=${local.gres_by_platforms[local.platforms.gpu-gb300]} File=/dev/nvidia0 Cores=56-111 Links=1,1,1,-1 Flags=nvidia_gpu_env",
     ]
   })
+
+  # A single-GPU preset exposes one GPU as /dev/nvidia0, so the per-platform
+  # list above, written for the full GPU set, does not fit it.
+  gres_config_by_platforms_presets = {
+    for platform, presets in local.presets_by_platforms :
+    platform => {
+      for preset, spec in presets :
+      preset => (
+        spec.gpus == 1 && contains(keys(local.gres_by_platforms), platform)
+        ? ["AutoDetect=off Name=gpu Type=${local.gres_by_platforms[platform]} File=/dev/nvidia0 Flags=nvidia_gpu_env"]
+        : lookup(local.gres_config_by_platforms, platform, null)
+      )
+    }
+  }
 }

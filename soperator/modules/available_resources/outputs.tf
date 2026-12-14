@@ -70,3 +70,8 @@ output "gres_config_by_platform" {
   description = "GRes config by platform."
   value       = local.gres_config_by_platforms
 }
+
+output "gres_config_by_platform_preset" {
+  description = "GRes config by platform and preset. Differs from the platform config for single-GPU presets."
+  value       = local.gres_config_by_platforms_presets
+}
