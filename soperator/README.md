@@ -341,9 +341,10 @@ Maps merge recursively and a later list replaces the entire earlier list.
 
 Set `prometheus_crds_enabled = false` to keep telemetry enabled while disabling
 Prometheus CRD installation, discovery by the Soperator controller, and monitors
-for the OpenTelemetry collectors, Soperator controller, in-cluster NFS, and GPU
-Operator's DCGM exporter. NodeConfigurator, SoperatorChecks, sConfigController,
-and Soperator's own DCGM exporter can still render a ServiceMonitor on 5.1.
+for the OpenTelemetry collectors, Soperator controller, NodeConfigurator,
+SoperatorChecks, sConfigController, in-cluster NFS, and GPU Operator's DCGM
+exporter. The same monitors are disabled when `telemetry_enabled = false`.
+Soperator's own DCGM exporter can still render a ServiceMonitor on 5.1.
 
 Before upgrading an existing cluster:
 

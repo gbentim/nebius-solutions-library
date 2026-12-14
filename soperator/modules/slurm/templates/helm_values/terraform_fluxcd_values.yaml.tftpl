@@ -809,6 +809,8 @@ resources:
                   cpu: ${slurm_cluster.sconfigcontroller.container.resources.cpu }m
                   memory: ${slurm_cluster.sconfigcontroller.container.resources.memory }Mi
                   ephemeralStorage: ${slurm_cluster.sconfigcontroller.container.resources.ephemeral_storage }Mi
+              serviceMonitor:
+                enabled: ${prometheus_crds_enabled}
 
           slurmClusterStorage:
             enabled: true
@@ -968,6 +970,8 @@ resources:
             interval: 5m
             timeout: 5m
             values:
+              serviceMonitor:
+                enabled: ${prometheus_crds_enabled}
               checks:
                 manager:
                   enableNodeReplacement: ${soperator_checks_node_replacement_enabled}
@@ -983,6 +987,8 @@ resources:
             enabled: true
             interval: 5m
             values:
+              serviceMonitor:
+                enabled: ${prometheus_crds_enabled}
               rebooter:
                 resources:
                   requests:

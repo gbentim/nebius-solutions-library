@@ -77,10 +77,13 @@ run "private_metrics_and_persistent_logs" {
       ]) &&
       yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).observability.ncclProfiles.collector.values.podMonitor.enabled &&
       yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.values.serviceMonitor.enabled &&
+      yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.soperatorChecks.values.serviceMonitor.enabled &&
+      yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.nodeConfigurator.values.serviceMonitor.enabled &&
+      yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).slurmCluster.values.sConfigController.serviceMonitor.enabled &&
       yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).nfsServer.values.monitoring.enabled &&
       yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).nfsServer.values.monitoring.serviceMonitor.enabled
     )
-    error_message = "With Prometheus CRDs installed, all four collectors, the operator and NFS must expose their monitors."
+    error_message = "With Prometheus CRDs installed, all four collectors, the operator, SoperatorChecks, NodeConfigurator, sConfigController and NFS must expose their monitors."
   }
 }
 
@@ -112,10 +115,37 @@ run "telemetry_without_prometheus_crds" {
       ]) &&
       !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).observability.ncclProfiles.collector.values.podMonitor.enabled &&
       !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.soperatorChecks.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.nodeConfigurator.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).slurmCluster.values.sConfigController.serviceMonitor.enabled &&
       yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).nfsServer.values.monitoring.enabled &&
       !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).nfsServer.values.monitoring.serviceMonitor.enabled
     )
     error_message = "A cluster without Prometheus CRDs must keep the NFS exporter enabled and omit PodMonitor and ServiceMonitor resources."
+  }
+}
+
+run "telemetry_disabled" {
+  command = plan
+
+  variables {
+    telemetry_enabled = false
+  }
+
+  plan_options {
+    target = [helm_release.soperator_fluxcd_cm]
+  }
+
+  assert {
+    condition = (
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).observability.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).observability.prometheusOperator.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.soperatorChecks.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).soperator.nodeConfigurator.values.serviceMonitor.enabled &&
+      !yamldecode(yamldecode(helm_release.soperator_fluxcd_cm.values[0]).resources[0].data["values.yaml"]).slurmCluster.values.sConfigController.serviceMonitor.enabled
+    )
+    error_message = "Without telemetry the Prometheus CRDs are not installed, so no component may render a ServiceMonitor."
   }
 }
 
