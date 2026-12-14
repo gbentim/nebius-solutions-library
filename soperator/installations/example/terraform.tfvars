@@ -160,6 +160,7 @@ slurm_nodeset_workers = [
       preset   = "8gpu-192vcpu-2768gb"
     }
     # boot_disk omitted -> defaults are used.
+    # Omit gpu_cluster for CPU presets and for single-GPU presets, which have no InfiniBand.
     gpu_cluster = {
       infiniband_fabric = "" # Use "id" instead of "infiniband_fabric" to attach workers to an existing GPU cluster.
     }
