@@ -10,10 +10,12 @@ locals {
 
   worker_nccl_network_vars_file_name = "90-nccl-network-vars.sh"
 
-  # The list of unique platforms used across Terraform NodeSets.
+  # The list of unique platforms used across Terraform NodeSets with InfiniBand.
+  # NodeSets without it do not get the variables: they would name InfiniBand
+  # HCAs those nodes do not have. Without them NCCL and UCX choose Ethernet.
   worker_nccl_network_platforms = distinct([
     for nodeset in var.worker_nodesets : nodeset.platform
-    if contains(keys(local.worker_nccl_network_devices_by_platform), nodeset.platform)
+    if nodeset.infiniband && contains(keys(local.worker_nccl_network_devices_by_platform), nodeset.platform)
   ])
 
   worker_nccl_network_vars = {
