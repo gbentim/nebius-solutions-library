@@ -785,7 +785,7 @@ variable "slurm_nodesets_partitions" {
     Names listed in slurm_nodeset_workers[].aggregate_slurm_nodesets are aggregate Slurm NodeSets too.
     Users must not remove the "hidden" partition.
     Users can modify the "main" partition, but should not remove it (there must be at least one default partition).
-    topology is required. Available topologies: flat is always present, tree-ib is present for GPU NodeSets, and block-nvl72 is present for GB300 NodeSets.
+    topology is required. Available topologies: flat is always present, tree-ib is present for GPU NodeSets with InfiniBand (not single-GPU presets), and block-nvl72 is present for GB300 NodeSets.
   EOT
   type = list(object({
     name               = string

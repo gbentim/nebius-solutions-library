@@ -48,8 +48,12 @@ locals {
   gb300_nodes_per_nodegroup   = 18
   nvl_instance_group_size     = 18
   default_nodes_per_nodegroup = 100
-  gpu_enabled                 = anytrue([for nodeset in var.slurm_nodeset_workers : startswith(nodeset.resource.platform, "gpu-")])
   gb300_enabled               = anytrue([for nodeset in var.slurm_nodeset_workers : nodeset.resource.platform == local.gb300_platform])
+  # True when some worker NodeSet uses an InfiniBand-capable preset, one that can join a GPU cluster. Single-GPU presets cannot.
+  ib_enabled = anytrue([
+    for nodeset in var.slurm_nodeset_workers :
+    try(module.resources.by_platform[nodeset.resource.platform][nodeset.resource.preset].gpu_cluster_compatible, false)
+  ])
   local_nvme_default_enabled_platforms = toset([
     local.gb300_platform,
   ])
@@ -200,18 +204,18 @@ locals {
   # and serves partitions without an explicit topology.
   # Pick the most specific topology the configured NodeSets support:
   # - block-nvl72 when any GB300 NodeSet exists,
-  # - tree-ib for other GPU NodeSets,
-  # - flat for CPU-only clusters.
-  # gb300_enabled implies gpu_enabled, so exactly one topology is the default.
+  # - tree-ib for other GPU NodeSets with InfiniBand,
+  # - flat for clusters without InfiniBand (CPU-only or single-GPU presets).
+  # gb300_enabled implies ib_enabled, so exactly one topology is the default.
   slurm_named_topologies = concat(
     [{
       name            = "flat"
-      cluster_default = !local.gpu_enabled
+      cluster_default = !local.ib_enabled
       type            = "flat"
       block_sizes     = []
       nodeset_refs    = ["ALL"]
     }],
-    local.gpu_enabled ? [{
+    local.ib_enabled ? [{
       name            = "tree-ib"
       cluster_default = !local.gb300_enabled
       type            = "tree"
@@ -786,7 +790,7 @@ module "slurm" {
     auto_resume                              = nodeset.auto_resume
     auto_suspend_seconds                     = nodeset.auto_suspend_seconds
     create_partition                         = nodeset.create_partition != null ? nodeset.create_partition : false
-    partition_topology                       = nodeset.resource.platform == local.gb300_platform ? "block-nvl72" : startswith(nodeset.resource.platform, "gpu-") ? "tree-ib" : "flat"
+    partition_topology                       = nodeset.resource.platform == local.gb300_platform ? "block-nvl72" : try(module.resources.by_platform[nodeset.resource.platform][nodeset.resource.preset].gpu_cluster_compatible, false) ? "tree-ib" : "flat"
     ephemeral_nodes                          = nodeset.ephemeral_nodes
     persistent_volume_claim_retention_policy = nodeset.persistent_volume_claim_retention_policy
     initial_number_ephemeral_nodes           = nodeset.initial_number_ephemeral_nodes

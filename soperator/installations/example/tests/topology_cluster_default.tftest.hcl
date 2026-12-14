@@ -9,8 +9,9 @@ mock_provider "string-functions" {}
 mock_provider "kubernetes" {}
 mock_provider "helm" {}
 
-# The cluster-default topology follows the worker platforms: flat for CPU-only,
-# tree-ib with GPU NodeSets, block-nvl72 with GB300 NodeSets.
+# The cluster-default topology follows the worker platforms: flat for CPU-only
+# and single-GPU presets, tree-ib with InfiniBand GPU NodeSets, block-nvl72 with
+# GB300 NodeSets.
 # Exactly one topology is the default and the created set is unchanged by the choice.
 # No mixed CPU/GB300 run: GB300 is arm64 and workers must share one CPU
 # architecture, so that shape is rejected before topology selection matters.
@@ -33,6 +34,13 @@ variables {
     name                  = "gpu"
     size                  = 2
     resource              = { platform = "gpu-b300-sxm", preset = "8gpu-192vcpu-2768gb" }
+    gpu_cluster           = { infiniband_fabric = "fabric-test" }
+    node_local_image_disk = { enabled = false }
+  }
+  single_gpu_worker = {
+    name                  = "gpu1"
+    size                  = 2
+    resource              = { platform = "gpu-h100-sxm", preset = "1gpu-16vcpu-200gb" }
     gpu_cluster           = { infiniband_fabric = "fabric-test" }
     node_local_image_disk = { enabled = false }
   }
@@ -86,6 +94,52 @@ run "gpu_defaults_tree_ib" {
   assert {
     condition     = local.slurm_named_topologies[*].name == ["flat", "tree-ib"] && [for t in local.slurm_named_topologies : t.name if t.cluster_default] == ["tree-ib"]
     error_message = "GPU without GB300: expected flat and tree-ib, with tree-ib as the cluster default."
+  }
+}
+
+# Single-GPU presets have no InfiniBand: no tree-ib topology is created for them.
+run "single_gpu_defaults_flat" {
+  command = plan
+  variables {
+    region                    = "eu-north1"
+    slurm_nodeset_workers     = [var.single_gpu_worker]
+    slurm_nodesets_partitions = [var.main_partition, var.hidden_partition]
+  }
+  plan_options {
+    target = [module.slurm.helm_release.soperator_fluxcd_cm]
+  }
+  assert {
+    condition     = local.slurm_named_topologies[*].name == ["flat"] && [for t in local.slurm_named_topologies : t.name if t.cluster_default] == ["flat"]
+    error_message = "Single-GPU only: expected only flat, with flat as the cluster default."
+  }
+}
+
+run "single_gpu_rejects_tree_ib" {
+  command = plan
+  variables {
+    region                    = "eu-north1"
+    slurm_nodeset_workers     = [var.single_gpu_worker]
+    slurm_nodesets_partitions = [merge(var.main_partition, { topology = "tree-ib" }), var.hidden_partition]
+  }
+  plan_options {
+    target = [module.slurm.helm_release.soperator_fluxcd_cm]
+  }
+  expect_failures = [var.slurm_nodesets_partitions]
+}
+
+run "mixed_single_gpu_and_ib_gpu_defaults_tree_ib" {
+  command = plan
+  variables {
+    region                    = "eu-north1"
+    slurm_nodeset_workers     = [var.single_gpu_worker, merge(var.gpu_worker, { resource = { platform = "gpu-h100-sxm", preset = "8gpu-128vcpu-1600gb" } })]
+    slurm_nodesets_partitions = [var.main_partition, var.hidden_partition]
+  }
+  plan_options {
+    target = [module.slurm.helm_release.soperator_fluxcd_cm]
+  }
+  assert {
+    condition     = local.slurm_named_topologies[*].name == ["flat", "tree-ib"] && [for t in local.slurm_named_topologies : t.name if t.cluster_default] == ["tree-ib"]
+    error_message = "Single-GPU next to InfiniBand GPU: expected flat and tree-ib, with tree-ib as the cluster default."
   }
 }
 

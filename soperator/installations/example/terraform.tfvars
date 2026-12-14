@@ -259,8 +259,8 @@ slurm_nodeset_workers = [
 # +-------------+--------------------------------------+-----------------+---------------------------
 # | topology    | influence on scheduling              | available for   | best for                 |
 # +-------------+--------------------------------------+-----------------+--------------------------+
-# | flat        | no topology awareness                | any nodes       | CPU-only partitions      |
-# | tree-ib     | IB locality influences scheduling    | any GPU nodes   | non-GB300 GPU partitions |
+# | flat        | no topology awareness                | any nodes       | CPU, single-GPU presets  |
+# | tree-ib     | IB locality influences scheduling    | IB GPU nodes    | non-GB300 GPU partitions |
 # | block-nvl72 | Rack locality influcenes scheduling  | GB300 nodes     | GB300 partitions         |
 # +-------------+--------------------------------------+-----------------+--------------------------+
 #
