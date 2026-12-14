@@ -783,6 +783,7 @@ module "slurm" {
     cpu_topology                             = module.resources.cpu_topology_by_platform[nodeset.resource.platform][nodeset.resource.preset]
     gres_name                                = lookup(module.resources.gres_name_by_platform, nodeset.resource.platform, null)
     gres_config                              = lookup(module.resources.gres_config_by_platform, nodeset.resource.platform, null)
+    infiniband                               = nodeset.gpu_cluster != null && module.resources.by_platform[nodeset.resource.platform][nodeset.resource.preset].gpu_cluster_compatible
     auto_resume                              = nodeset.auto_resume
     auto_suspend_seconds                     = nodeset.auto_suspend_seconds
     create_partition                         = nodeset.create_partition != null ? nodeset.create_partition : false

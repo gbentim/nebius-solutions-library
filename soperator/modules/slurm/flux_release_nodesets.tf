@@ -16,7 +16,7 @@ locals {
         last_ordinal  = local.worker_nodeset_range_by_first_name[nodeset.name].last_ordinal
         suffix        = local.worker_nodeset_range_by_first_name[nodeset.name].suffix
       }, null)
-      nccl_network_vars = try(local.worker_nccl_network_vars[nodeset.platform], null)
+      nccl_network_vars = nodeset.infiniband ? try(local.worker_nccl_network_vars[nodeset.platform], null) : null
       resources = {
         cpu_cores = floor(
           var.node_capacity.worker[i].cpu_cores

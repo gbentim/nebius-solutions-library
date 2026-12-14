@@ -1014,6 +1014,7 @@ variable "worker_nodesets" {
     cpu_topology                   = map(number)
     gres_name                      = optional(string)
     gres_config                    = list(string)
+    infiniband                     = optional(bool, true)
     auto_resume                    = optional(bool, false)
     auto_suspend_seconds           = optional(number)
     create_partition               = bool
